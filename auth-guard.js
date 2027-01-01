@@ -23,4 +23,4 @@ const isAuthPage =
 
 if (!isAuthPage && !getSessionUser()) {
   window.location.replace("index.html");
-}s
+}
