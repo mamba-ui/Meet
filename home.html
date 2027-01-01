@@ -1,18 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
-<script type="module" src="auth-guard.js"></script>
-   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
-   <script src="auth-guard.js"></script>
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meet — Home</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
-<script src="auth-guard.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="module" src="auth-guard.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
     :root {
       --blue: #3897f0;
@@ -116,6 +119,7 @@
       border: 1px solid var(--border);
       background: var(--panel-2);
       color: var(--text);
+      text-decoration: none;
       cursor: pointer;
       font-size: 17px;
       transition: .2s;
@@ -126,6 +130,23 @@
       transform: translateY(-1px);
     }
 
+    .logout-btn {
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .logout-btn:hover {
+      background: rgba(255, 255, 255, .09);
+    }
+
     .avatar {
       width: 42px;
       height: 42px;
@@ -134,7 +155,6 @@
       display: grid;
       place-items: center;
       font-weight: 700;
-      cursor: pointer;
       box-shadow: 0 0 20px rgba(221, 42, 123, .35);
     }
 
@@ -391,6 +411,11 @@
       background: rgba(56, 151, 240, .28);
     }
 
+    .follow.requested {
+      background: rgba(221, 42, 123, .22);
+      color: #fff;
+    }
+
     .chat-preview {
       display: grid;
       gap: 10px;
@@ -489,47 +514,47 @@
   </style>
 </head>
 <body>
-  <canvas id="particles"></canvas>
+  <canvas id="particles" aria-hidden="true"></canvas>
 
   <div class="app">
     <header>
       <div class="logo">Meet</div>
 
       <div class="search">
-        <input type="text" placeholder="Search people, rooms, and topics…" />
+        <input type="search" aria-label="Search people, rooms, and topics" placeholder="Search people, rooms, and topics…" />
       </div>
 
       <div class="header-actions">
-        <button class="icon-btn" title="Notifications">🔔</button>
-         <a class="icon-btn" href="friends.html" title="Friends">👥</a>
-       <a class="icon-btn" href="messages.html" title="Messages">💬</a>
-    
-        <div class="avatar" title="Your profile">Y</div>
+        <button type="button" class="icon-btn" title="Notifications" aria-label="Notifications">🔔</button>
+        <a class="icon-btn" href="friends.html" title="Friends" aria-label="Friends">👥</a>
+        <a class="icon-btn" href="messages.html" title="Messages" aria-label="Messages">💬</a>
+        <button type="button" id="logout-btn" class="logout-btn">Log out</button>
+        <div id="user-avatar" class="avatar" title="Your profile">Y</div>
       </div>
     </header>
 
     <div class="layout">
       <aside class="panel sidebar">
-        <nav class="nav">
-  <a href="home.html" class="active">🏠 Home</a>
-  <a href="#">🔍 Discover</a>
-  <a href="messages.html">💬 Messages</a>
-  <a href="friends.html">👥 Friends</a>        
-  <a href="#">🎥 Live Rooms</a>
- <a href="games.html">🎮 Games</a>
-  <a href="#">❤️ Saved</a>
-  <a href="#">⚙️ Settings</a>
-</nav>
+        <nav class="nav" aria-label="Primary navigation">
+          <a href="home.html" class="active">🏠 Home</a>
+          <a href="#">🔍 Discover</a>
+          <a href="messages.html">💬 Messages</a>
+          <a href="friends.html">👥 Friends</a>
+          <a href="#">🎥 Live Rooms</a>
+          <a href="games.html">🎮 Games</a>
+          <a href="#">❤️ Saved</a>
+          <a href="#">⚙️ Settings</a>
+        </nav>
       </aside>
 
       <main>
         <section class="hero">
-          <h1>Welcome back, <span class="gradient-text">Alex</span> 👋</h1>
+          <h1>Welcome back, <span id="greeting-name" class="gradient-text">Alex</span> 👋</h1>
           <p>Find new people, join live conversations, and start chatting with people who share your interests.</p>
 
           <div class="buttons">
-            <button class="btn">Start a room</button>
-            <button class="btn ghost">Find people</button>
+            <button type="button" class="btn">Start a room</button>
+            <button type="button" class="btn ghost">Find people</button>
           </div>
         </section>
 
@@ -642,7 +667,7 @@
               <strong>Mia Chen</strong>
               <span>Photography · 2 km away</span>
             </div>
-            <button class="follow">Connect</button>
+            <button type="button" class="follow" aria-pressed="false">Connect</button>
           </div>
 
           <div class="person">
@@ -651,7 +676,7 @@
               <strong>Jordan Lee</strong>
               <span>Gaming · 5 km away</span>
             </div>
-            <button class="follow">Connect</button>
+            <button type="button" class="follow" aria-pressed="false">Connect</button>
           </div>
 
           <div class="person">
@@ -660,7 +685,7 @@
               <strong>Sara Kim</strong>
               <span>Travel · 8 km away</span>
             </div>
-            <button class="follow">Connect</button>
+            <button type="button" class="follow" aria-pressed="false">Connect</button>
           </div>
 
           <div class="person">
@@ -669,7 +694,7 @@
               <strong>David Patel</strong>
               <span>Music · 3 km away</span>
             </div>
-            <button class="follow">Connect</button>
+            <button type="button" class="follow" aria-pressed="false">Connect</button>
           </div>
         </div>
 
@@ -708,30 +733,42 @@
     </div>
   </div>
 
- <nav class="bottom-nav">
-  <a href="home.html" class="active">🏠</a>
-  <a href="#">🔍</a>
-  <a href="messages.html">💬</a>
-  <a href="games.html">🎮</a>
-  <a href="#">👤</a>
-</nav>
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a href="home.html" class="active" aria-label="Home">🏠</a>
+    <a href="#" aria-label="Discover">🔍</a>
+    <a href="messages.html" aria-label="Messages">💬</a>
+    <a href="games.html" aria-label="Games">🎮</a>
+    <a href="#" aria-label="Profile">👤</a>
+  </nav>
 
-  <script>
+  <script type="module">
+    import { getSessionUser, clearSessionUser } from "./auth-guard.js";
+
+    const user = getSessionUser();
+    const greetingName = document.getElementById("greeting-name");
+    const userAvatar = document.getElementById("user-avatar");
+
+    if (user?.name) {
+      greetingName.textContent = user.name;
+      userAvatar.textContent = user.name.trim().charAt(0).toUpperCase() || "Y";
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      clearSessionUser();
+      window.location.href = "index.html";
+    });
+
     const canvas = document.getElementById("particles");
     const ctx = canvas.getContext("2d");
     let particles = [];
-
-    function resize() {
-      canvas.width = innerWidth;
-      canvas.height = innerHeight;
-      createParticles();
-    }
+    let cssWidth = innerWidth;
+    let cssHeight = innerHeight;
 
     function createParticles() {
-      const count = Math.min(100, Math.floor((canvas.width * canvas.height) / 16000));
+      const count = Math.min(100, Math.floor((cssWidth * cssHeight) / 16000));
       particles = Array.from({ length: count }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
+        x: Math.random() * cssWidth,
+        y: Math.random() * cssHeight,
         r: Math.random() * 1.8 + 0.5,
         vx: (Math.random() - 0.5) * 0.25,
         vy: (Math.random() - 0.5) * 0.25,
@@ -740,15 +777,25 @@
       }));
     }
 
+    function resize() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      cssWidth = innerWidth;
+      cssHeight = innerHeight;
+      canvas.width = Math.floor(cssWidth * dpr);
+      canvas.height = Math.floor(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      createParticles();
+    }
+
     function animate() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
 
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
 
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+        if (p.x < 0 || p.x > cssWidth) p.vx *= -1;
+        if (p.y < 0 || p.y > cssHeight) p.vy *= -1;
 
         const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 7);
         glow.addColorStop(0, `hsla(${p.hue}, 100%, 70%, ${p.alpha})`);
@@ -784,9 +831,11 @@
     resize();
     animate();
 
-    document.querySelectorAll(".follow").forEach(button => {
+    document.querySelectorAll(".follow").forEach((button) => {
       button.addEventListener("click", () => {
-        button.textContent = button.textContent === "Connect" ? "Requested" : "Connect";
+        const isRequested = button.classList.toggle("requested");
+        button.textContent = isRequested ? "Requested" : "Connect";
+        button.setAttribute("aria-pressed", String(isRequested));
       });
     });
   </script>
