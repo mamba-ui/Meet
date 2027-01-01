@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Meet — Sign In or Create Account</title>
   <style>
-    * {
+    *,
+    *::before,
+    *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -49,7 +51,6 @@
       transition: max-width 0.45s ease, min-height 0.45s ease;
     }
 
-    /* When united into login-only mode */
     .stage.united {
       max-width: 420px;
       min-height: auto;
@@ -262,13 +263,25 @@
         padding: 28px 24px;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .stage,
+      .left-panel,
+      .right-panel {
+        transition: none;
+      }
+
+      .cursor {
+        animation: none;
+      }
+    }
   </style>
 </head>
 <body>
   <canvas id="particle-canvas" aria-hidden="true"></canvas>
 
   <main id="stage" class="stage" aria-label="Meet authentication layout">
-    <section class="left-panel" aria-label="Welcome to Meet">
+    <section id="left-panel" class="left-panel" aria-label="Welcome to Meet">
       <div class="brand-badge">Meet</div>
       <h1 class="welcome-heading">Welcome to Meet</h1>
       <p class="welcome-copy">
@@ -362,15 +375,21 @@
     </section>
   </main>
 
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      // Self-typing welcome text
-      const typedEl = document.getElementById("typed-welcome");
-      const lines = [
-        "Start conversations, join group sessions, and stay connected with people in one simple space.",
-        "Sign in on the right to jump straight in, or create an account if you are new here."
-      ];
+  <script type="module">
+    import { setSessionUser } from "./auth-guard.js";
 
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Self-typing welcome text
+    const typedEl = document.getElementById("typed-welcome");
+    const lines = [
+      "Start conversations, join group sessions, and stay connected with people in one simple space.",
+      "Sign in on the right to jump straight in, or create an account if you are new here."
+    ];
+
+    if (prefersReducedMotion) {
+      typedEl.textContent = lines[0];
+    } else {
       let lineIdx = 0;
       let charIdx = 0;
       let isDeleting = false;
@@ -399,132 +418,166 @@
         }
       }
       runTypewriter();
+    }
 
-      // Glowing dark-blue particles
-      const canvas = document.getElementById("particle-canvas");
-      const ctx = canvas.getContext("2d");
-      let particles = [];
+    // Glowing dark-blue particles
+    const canvas = document.getElementById("particle-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    let cssWidth = window.innerWidth;
+    let cssHeight = window.innerHeight;
 
-      function setupCanvas() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        const total = Math.min(80, Math.max(25, Math.floor((canvas.width * canvas.height) / 16000)));
-        particles = Array.from({ length: total }, () => ({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          vx: (Math.random() - 0.5) * 0.6,
-          vy: (Math.random() - 0.5) * 0.6,
-          r: Math.random() * 2 + 1,
-          hue: Math.random() > 0.5 ? 200 : 217
-        }));
-      }
+    function setupCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssWidth = window.innerWidth;
+      cssHeight = window.innerHeight;
+      canvas.width = Math.floor(cssWidth * dpr);
+      canvas.height = Math.floor(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      function animateParticles() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const total = Math.min(80, Math.max(25, Math.floor((cssWidth * cssHeight) / 16000)));
+      particles = Array.from({ length: total }, () => ({
+        x: Math.random() * cssWidth,
+        y: Math.random() * cssHeight,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: (Math.random() - 0.5) * 0.6,
+        r: Math.random() * 2 + 1,
+        hue: Math.random() > 0.5 ? 200 : 217
+      }));
+    }
 
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
+    function drawParticles(stepMotion) {
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (stepMotion) {
           p.x += p.vx;
           p.y += p.vy;
-          if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-          if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `hsla(${p.hue}, 95%, 68%, 0.9)`;
-          ctx.shadowColor = `hsla(${p.hue}, 95%, 60%, 0.95)`;
-          ctx.shadowBlur = 12;
-          ctx.fill();
-          ctx.restore();
-
-          for (let j = i + 1; j < particles.length; j++) {
-            const q = particles[j];
-            const dist = Math.hypot(p.x - q.x, p.y - q.y);
-            if (dist < 120) {
-              ctx.beginPath();
-              ctx.moveTo(p.x, p.y);
-              ctx.lineTo(q.x, q.y);
-              ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 120) * 0.22})`;
-              ctx.lineWidth = 0.8;
-              ctx.stroke();
-            }
-          }
+          if (p.x < 0 || p.x > cssWidth) p.vx *= -1;
+          if (p.y < 0 || p.y > cssHeight) p.vy *= -1;
         }
 
-        requestAnimationFrame(animateParticles);
-      }
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${p.hue}, 95%, 68%, 0.9)`;
+        ctx.shadowColor = `hsla(${p.hue}, 95%, 60%, 0.95)`;
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.restore();
 
-      setupCanvas();
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j];
+          const dist = Math.hypot(p.x - q.x, p.y - q.y);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - dist / 120) * 0.22})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function animateParticles() {
+      drawParticles(true);
+      requestAnimationFrame(animateParticles);
+    }
+
+    setupCanvas();
+    if (prefersReducedMotion) {
+      drawParticles(false);
+    } else {
       animateParticles();
-      window.addEventListener("resize", setupCanvas);
+    }
+    window.addEventListener("resize", () => {
+      setupCanvas();
+      if (prefersReducedMotion) drawParticles(false);
+    });
 
-      // Split and login-only merge behavior
-      const stage = document.getElementById("stage");
-      const rightPanel = document.getElementById("right-panel");
-      const loginBox = document.getElementById("login-box");
-      const signupBox = document.getElementById("signup-box");
-      const formTitle = document.getElementById("form-title");
-      const formSubtitle = document.getElementById("form-subtitle");
-      const toSignupRow = document.getElementById("to-signup-row");
-      const toLoginRow = document.getElementById("to-login-row");
-      const openSignupBtn = document.getElementById("open-signup-btn");
-      const openLoginBtn = document.getElementById("open-login-btn");
-      const restoreSplitBtn = document.getElementById("restore-split-btn");
-      const statusMsg = document.getElementById("status-msg");
+    // Split and login-only merge behavior
+    const stage = document.getElementById("stage");
+    const leftPanel = document.getElementById("left-panel");
+    const rightPanel = document.getElementById("right-panel");
+    const loginBox = document.getElementById("login-box");
+    const signupBox = document.getElementById("signup-box");
+    const formTitle = document.getElementById("form-title");
+    const formSubtitle = document.getElementById("form-subtitle");
+    const toSignupRow = document.getElementById("to-signup-row");
+    const toLoginRow = document.getElementById("to-login-row");
+    const openSignupBtn = document.getElementById("open-signup-btn");
+    const openLoginBtn = document.getElementById("open-login-btn");
+    const restoreSplitBtn = document.getElementById("restore-split-btn");
+    const statusMsg = document.getElementById("status-msg");
 
-      function setAuthView(view) {
-        const isSignup = view === "signup";
-        loginBox.classList.toggle("hidden", isSignup);
-        signupBox.classList.toggle("hidden", !isSignup);
-        toSignupRow.classList.toggle("hidden", isSignup);
-        toLoginRow.classList.toggle("hidden", !isSignup);
-        formTitle.textContent = isSignup ? "Create your Meet account" : "Log in to Meet";
-        formSubtitle.textContent = isSignup
-          ? "Fill in your details to get started."
-          : "Enter your details to continue.";
-        statusMsg.style.display = "none";
-        statusMsg.textContent = "";
-      }
+    function setUnited(united) {
+      stage.classList.toggle("united", united);
+      leftPanel.inert = united;
+    }
 
-      // Touching/clicking or focusing inside the right panel merges into login-only view
-      rightPanel.addEventListener("pointerdown", (event) => {
-        if (event.target.closest("#open-signup-btn")) return;
-        if (loginBox.classList.contains("hidden")) return;
-        stage.classList.add("united");
+    function setAuthView(view) {
+      const isSignup = view === "signup";
+      loginBox.classList.toggle("hidden", isSignup);
+      signupBox.classList.toggle("hidden", !isSignup);
+      toSignupRow.classList.toggle("hidden", isSignup);
+      toLoginRow.classList.toggle("hidden", !isSignup);
+      formTitle.textContent = isSignup ? "Create your Meet account" : "Log in to Meet";
+      formSubtitle.textContent = isSignup
+        ? "Fill in your details to get started."
+        : "Enter your details to continue.";
+      statusMsg.style.display = "none";
+      statusMsg.textContent = "";
+    }
+
+    rightPanel.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("#open-signup-btn")) return;
+      if (loginBox.classList.contains("hidden")) return;
+      setUnited(true);
+    });
+
+    rightPanel.addEventListener("focusin", (event) => {
+      if (event.target.closest("#open-signup-btn")) return;
+      if (loginBox.classList.contains("hidden")) return;
+      setUnited(true);
+    });
+
+    openSignupBtn.addEventListener("click", () => {
+      setUnited(false);
+      setAuthView("signup");
+    });
+
+    openLoginBtn.addEventListener("click", () => {
+      setAuthView("login");
+      setUnited(true);
+    });
+
+    restoreSplitBtn.addEventListener("click", () => {
+      setUnited(false);
+    });
+
+    document.getElementById("login-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const identifier = String(data.get("identifier") || "").trim() || "Member";
+
+      setSessionUser({ name: identifier });
+      window.location.href = "home.html";
+    });
+
+    document.getElementById("signup-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const fullname = String(data.get("fullname") || "").trim();
+      const username = String(data.get("new-username") || "").trim();
+
+      setSessionUser({
+        name: fullname || username || "New Member",
+        username
       });
-
-      rightPanel.addEventListener("focusin", (event) => {
-        if (event.target.closest("#open-signup-btn")) return;
-        if (loginBox.classList.contains("hidden")) return;
-        stage.classList.add("united");
-      });
-
-      openSignupBtn.addEventListener("click", () => {
-        stage.classList.remove("united");
-        setAuthView("signup");
-      });
-
-      openLoginBtn.addEventListener("click", () => {
-        setAuthView("login");
-        stage.classList.add("united");
-      });
-
-      restoreSplitBtn.addEventListener("click", () => {
-        stage.classList.remove("united");
-      });
-
-      document.getElementById("login-form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        statusMsg.textContent = "Demo login submitted (front-end preview only).";
-        statusMsg.style.display = "block";
-      });
-
-      document.getElementById("signup-form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        statusMsg.textContent = "Demo account form submitted (front-end preview only).";
-        statusMsg.style.display = "block";
-      });
+      window.location.href = "home.html";
     });
   </script>
 </body>
